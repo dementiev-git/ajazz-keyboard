@@ -66,7 +66,7 @@ app.innerHTML = `
         Format
         <select id="sleep-layout" disabled>
           <option value="legacy">A (byte 8)</option>
-          <option value="v1_1">B (byte 6, newer firmware)</option>
+          <option value="v1_1">B (byte 6, works on AK650)</option>
         </select>
       </label>
       <label class="sleep-ctl" id="kr-wrap" title="Format B also sets hardware debounce: 1 = 2-3 ms … 5 = 17-18 ms (wired)">
@@ -167,7 +167,7 @@ const KEY_RESP_KEY = 'ak650.keyResponse.v1'
 {
   const saved = localStorage.getItem(SLEEP_PREF_KEY)
   sleepSel.value = saved && saved in SleepTimers ? saved : 'Never'
-  sleepLayoutSel.value = localStorage.getItem(SLEEP_LAYOUT_KEY) === 'v1_1' ? 'v1_1' : 'legacy'
+  sleepLayoutSel.value = localStorage.getItem(SLEEP_LAYOUT_KEY) === 'legacy' ? 'legacy' : 'v1_1'
   keyRespSel.value = localStorage.getItem(KEY_RESP_KEY) ?? '3'
 }
 const syncKrVisibility = () => {
