@@ -101,9 +101,27 @@ export const timeDataPacket = (date: Date) => {
   return p
 }
 
-export const sleepDataPacket = (timer: number) => {
+export type SettingsLayout = 'legacy' | 'v1_1'
+
+/**
+ * Settings data packet. 'legacy': sleep at byte 8. 'v1_1' (captured from the
+ * official app on AK820 Pro PID 800A): bytes 1 and 5 = 01, sleep at byte 6,
+ * key response (debounce level 1-5) at byte 8.
+ */
+export const sleepDataPacket = (
+  timer: number,
+  layout: SettingsLayout = 'legacy',
+  keyResponse = 3,
+) => {
   const p = packet()
-  p[8] = timer
+  if (layout === 'v1_1') {
+    p[1] = 0x01
+    p[5] = 0x01
+    p[6] = timer
+    p[8] = keyResponse
+  } else {
+    p[8] = timer
+  }
   p[62] = 0xaa
   p[63] = 0x55
   return p

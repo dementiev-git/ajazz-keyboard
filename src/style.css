@@ -319,3 +319,7 @@ select optgroup {
   gap: 0.4rem;
   font-size: 0.85rem;
 }
+
+.sleep-ctl[hidden] {
+  display: none;
+}

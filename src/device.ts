@@ -24,6 +24,7 @@ import {
   keymapBank,
   probeBank,
 } from './protocol'
+import type { SettingsLayout } from './protocol'
 import type { Keymap } from './keymap'
 
 const REPORT_ID = 0x00
@@ -189,12 +190,19 @@ export async function syncTime(date: Date = new Date()): Promise<void> {
   await handshake(d)
 }
 
-export async function setSleepTimer(timer: number): Promise<void> {
+export async function setSleepTimer(
+  timer: number,
+  layout: SettingsLayout = 'legacy',
+  keyResponse = 3,
+  log: Logger = () => {},
+): Promise<void> {
   const d = requireDevice()
+  const data = sleepDataPacket(timer, layout, keyResponse)
   await send(d, resetStatePacket())
   await send(d, configureSleepPacket())
   await handshake(d)
-  await send(d, sleepDataPacket(timer))
+  await send(d, data)
+  log(`→ data ${hex(data.subarray(0, 10))} … aa 55`)
   await send(d, savePacket())
   await handshake(d)
 }

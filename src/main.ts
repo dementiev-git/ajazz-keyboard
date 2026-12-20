@@ -18,6 +18,7 @@ import {
   PROBE_CODES,
   SleepTimers,
   type SleepTimerName,
+  type SettingsLayout,
   saveSlotOverride,
   slotFor,
   usageToEventCode,
@@ -59,6 +60,23 @@ app.innerHTML = `
         Sleep after
         <select id="sleep-sel" disabled>
           ${Object.keys(SleepTimers).map((n) => `<option value="${n}">${n}</option>`).join('')}
+        </select>
+      </label>
+      <label class="sleep-ctl" title="Which byte holds the sleep value. Try the other one if sleep has no effect.">
+        Format
+        <select id="sleep-layout" disabled>
+          <option value="legacy">A (byte 8)</option>
+          <option value="v1_1">B (byte 6, newer firmware)</option>
+        </select>
+      </label>
+      <label class="sleep-ctl" id="kr-wrap" title="Format B also sets hardware debounce: 1 = 2-3 ms … 5 = 17-18 ms (wired)">
+        Key response
+        <select id="key-response" disabled>
+          <option value="1">1 (2-3 ms)</option>
+          <option value="2">2 (5-6 ms)</option>
+          <option value="3">3 (8-9 ms)</option>
+          <option value="4">4 (13-14 ms)</option>
+          <option value="5">5 (17-18 ms)</option>
         </select>
       </label>
       <button type="button" class="btn-ghost" id="btn-sleep" disabled>Set sleep</button>
@@ -140,11 +158,27 @@ const btnConnect = app.querySelector<HTMLButtonElement>('#btn-connect')!
 const btnSync = app.querySelector<HTMLButtonElement>('#btn-sync')!
 const btnSleep = app.querySelector<HTMLButtonElement>('#btn-sleep')!
 const sleepSel = app.querySelector<HTMLSelectElement>('#sleep-sel')!
+const sleepLayoutSel = app.querySelector<HTMLSelectElement>('#sleep-layout')!
+const keyRespSel = app.querySelector<HTMLSelectElement>('#key-response')!
+const krWrap = app.querySelector<HTMLLabelElement>('#kr-wrap')!
 const SLEEP_PREF_KEY = 'ak650.sleepTimer.v1'
+const SLEEP_LAYOUT_KEY = 'ak650.sleepLayout.v1'
+const KEY_RESP_KEY = 'ak650.keyResponse.v1'
 {
   const saved = localStorage.getItem(SLEEP_PREF_KEY)
   sleepSel.value = saved && saved in SleepTimers ? saved : 'Never'
+  sleepLayoutSel.value = localStorage.getItem(SLEEP_LAYOUT_KEY) === 'v1_1' ? 'v1_1' : 'legacy'
+  keyRespSel.value = localStorage.getItem(KEY_RESP_KEY) ?? '3'
 }
+const syncKrVisibility = () => {
+  krWrap.hidden = sleepLayoutSel.value !== 'v1_1'
+}
+syncKrVisibility()
+sleepLayoutSel.addEventListener('change', () => {
+  localStorage.setItem(SLEEP_LAYOUT_KEY, sleepLayoutSel.value)
+  syncKrVisibility()
+})
+keyRespSel.addEventListener('change', () => localStorage.setItem(KEY_RESP_KEY, keyRespSel.value))
 const btnDisconnect = app.querySelector<HTMLButtonElement>('#btn-disconnect')!
 const autoResync = app.querySelector<HTMLInputElement>('#auto-resync')!
 const showAll = app.querySelector<HTMLInputElement>('#show-all')!
@@ -186,6 +220,8 @@ function refreshUi() {
   btnSync.disabled = busy || !connected
   btnSleep.disabled = busy || !connected
   sleepSel.disabled = busy || !connected
+  sleepLayoutSel.disabled = busy || !connected
+  keyRespSel.disabled = busy || !connected
   btnDisconnect.disabled = busy || !connected
   autoResync.disabled = !connected
   showAll.disabled = connected
@@ -255,9 +291,14 @@ btnSync.addEventListener('click', () => {
 btnSleep.addEventListener('click', () => {
   void withBusy(async () => {
     const name = sleepSel.value as SleepTimerName
-    await setSleepTimer(SleepTimers[name])
+    const layout = sleepLayoutSel.value as SettingsLayout
+    const kr = Number(keyRespSel.value)
+    await setSleepTimer(SleepTimers[name], layout, kr, (m) => log(m))
     localStorage.setItem(SLEEP_PREF_KEY, name)
-    log(`Sleep timer set to ${name}`, 'ok')
+    log(
+      `Sleep timer set to ${name} (format ${layout === 'v1_1' ? `B, key response ${kr}` : 'A'})`,
+      'ok',
+    )
   }).catch((err: unknown) => {
     log(err instanceof Error ? err.message : String(err), 'err')
     refreshUi()
