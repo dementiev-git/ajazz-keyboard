@@ -17,6 +17,7 @@ import {
 import {
   PROBE_CODES,
   SleepTimers,
+  type SleepTimerName,
   saveSlotOverride,
   slotFor,
   usageToEventCode,
@@ -54,7 +55,13 @@ app.innerHTML = `
     <div class="row">
       <button type="button" class="btn-primary" id="btn-connect">Connect</button>
       <button type="button" class="btn-amber" id="btn-sync" disabled>Sync time</button>
-      <button type="button" class="btn-ghost" id="btn-sleep" disabled>Sleep: never</button>
+      <label class="sleep-ctl" title="Auto-sleep timeout (command 04 17, value at byte 8)">
+        Sleep after
+        <select id="sleep-sel" disabled>
+          ${Object.keys(SleepTimers).map((n) => `<option value="${n}">${n}</option>`).join('')}
+        </select>
+      </label>
+      <button type="button" class="btn-ghost" id="btn-sleep" disabled>Set sleep</button>
       <button type="button" class="btn-ghost" id="btn-disconnect" disabled>Disconnect</button>
     </div>
 
@@ -132,6 +139,12 @@ const dot = app.querySelector<HTMLSpanElement>('#dot')!
 const btnConnect = app.querySelector<HTMLButtonElement>('#btn-connect')!
 const btnSync = app.querySelector<HTMLButtonElement>('#btn-sync')!
 const btnSleep = app.querySelector<HTMLButtonElement>('#btn-sleep')!
+const sleepSel = app.querySelector<HTMLSelectElement>('#sleep-sel')!
+const SLEEP_PREF_KEY = 'ak650.sleepTimer.v1'
+{
+  const saved = localStorage.getItem(SLEEP_PREF_KEY)
+  sleepSel.value = saved && saved in SleepTimers ? saved : 'Never'
+}
 const btnDisconnect = app.querySelector<HTMLButtonElement>('#btn-disconnect')!
 const autoResync = app.querySelector<HTMLInputElement>('#auto-resync')!
 const showAll = app.querySelector<HTMLInputElement>('#show-all')!
@@ -172,6 +185,7 @@ function refreshUi() {
   btnConnect.disabled = busy || connected || !isWebHIDSupported()
   btnSync.disabled = busy || !connected
   btnSleep.disabled = busy || !connected
+  sleepSel.disabled = busy || !connected
   btnDisconnect.disabled = busy || !connected
   autoResync.disabled = !connected
   showAll.disabled = connected
@@ -240,8 +254,10 @@ btnSync.addEventListener('click', () => {
 
 btnSleep.addEventListener('click', () => {
   void withBusy(async () => {
-    await setSleepTimer(SleepTimers.Never)
-    log('Sleep timer set to Never', 'ok')
+    const name = sleepSel.value as SleepTimerName
+    await setSleepTimer(SleepTimers[name])
+    localStorage.setItem(SLEEP_PREF_KEY, name)
+    log(`Sleep timer set to ${name}`, 'ok')
   }).catch((err: unknown) => {
     log(err instanceof Error ? err.message : String(err), 'err')
     refreshUi()

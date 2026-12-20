@@ -27,6 +27,12 @@ const CMD_TIME = 0x28
 const CMD_MODE = 0x13
 const CMD_SLEEP = 0x17
 
+/**
+ * Sleep timeout values (data packet byte 8). PID 0x8009 uses this "legacy"
+ * layout per gohv/EPOMAKER-Ajazz-AK820-Pro; the newer 0x800A firmware moves
+ * sleep to byte 6 and puts key-response time at byte 8. Only these four
+ * values are known — the firmware has no arbitrary-minutes setting.
+ */
 export const SleepTimers = {
   Never: 0,
   '1 minute': 1,

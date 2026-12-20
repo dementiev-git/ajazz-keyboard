@@ -312,3 +312,10 @@ select optgroup {
   min-width: 16rem;
   font-family: ui-monospace, monospace;
 }
+
+.sleep-ctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}

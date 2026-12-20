@@ -7,7 +7,7 @@ Unofficial WebHID tool for the **AJAZZ AK650** (SONiX `0x0C45:0x8009`).
 - Connect over USB-C (wired mode)
 - Sync date/time to the TFT clock
 - Optional hourly auto-resync while the tab is open
-- Set sleep timer to Never
+- Sleep timeout: Never, 1, 5 or 30 minutes (the only values the AK820-family firmware defines)
 - Key remapping editor (base + Fn layer, saved in the browser, JSON import/export). Experimental "Write to keyboard" using the AK820-family keymap commands (same SONiX chip and IDs); the keyboard has no keymap read-back, so the browser copy is the source of truth.
 
 GIF / custom image upload is not implemented yet (needs Windows-app USB capture on the `0xFF68` data pipe).
